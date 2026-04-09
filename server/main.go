@@ -30,6 +30,7 @@ type UserSession struct {
 	ID          string
 	Conns       []streamEntry
 	BackendConn net.Conn
+	BackendLock sync.Mutex // protects SetWriteDeadline+Write on BackendConn
 	Manager     *SessionManager
 	Ctx         context.Context
 	Cancel      context.CancelFunc
@@ -291,8 +292,11 @@ func handleConn(ctx context.Context, conn net.Conn, sm *SessionManager, connectA
 			return
 		}
 
+		session.BackendLock.Lock()
 		session.BackendConn.SetWriteDeadline(time.Now().Add(5 * time.Second))
-		if _, err := session.BackendConn.Write(buf[:n]); err != nil {
+		_, werr := session.BackendConn.Write(buf[:n])
+		session.BackendLock.Unlock()
+		if werr != nil {
 			return
 		}
 	}
