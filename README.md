@@ -37,11 +37,15 @@
 
 - **VPS со свободным (не заблокированным) интернетом** — лучше не дата-центр РФ.
 - **VK-сообщество**: `VK_TOKEN` (токен доступа сообщества) и `VK_GROUP_ID` — для бота.
-- **Cookies аккаунтов** для креаторов:
-  - VK — cookies vk.com; Telemost — cookies yandex; Dion — cookies dion.vc;
-  - **WB Stream — не нужны** (работает анонимным гостем).
-  - Cookies экспортируются из десктоп-приложения автора либо браузерным расширением;
-    формат — JSON-массив `[{"name":"...","value":"..."}, ...]`.
+- **Cookies аккаунта** для креатора (точки выхода) — нужны для ЛЮБОГО сервиса,
+  т.к. креатор заходит в звонок под залогиненным аккаунтом:
+  - VK — cookies vk.com (+ `-peer-id` для нового звонка или `-vk-link` для существующего);
+  - Telemost — cookies yandex; Dion — cookies dion.vc;
+  - WB Stream — cookies-wbstream.json (обязательно с `__wb_device_id` + `wbx-refresh`/
+    `x_wbaas_token`/`_wbauid`/`wbx-validation-key`).
+  - Анонимны (без cookies) только **joiner-ы** на стороне телефона (WB/Dion).
+  - Формат — JSON-массив `[{"name":"...","value":"..."}, ...]`; экспортируется
+    браузерным расширением (Cookie-Editor) или десктоп-приложением автора.
 
 ## Запуск
 
@@ -60,15 +64,19 @@ docker compose logs -f
 Дальше в чате VK-сообщества: `/vk`, `/tm`, `/wb`, `/dion` — бот поднимет креатора
 и пришлёт ссылку на звонок. Эту ссылку вставляешь в приложение на телефоне.
 
-### Вариант 2. Без Docker — один креатор вручную (быстрая проверка)
+### Вариант 2. Без Docker — один креатор вручную
 
 ```bash
-# собрать
+# собрать (нужен Go 1.26+)
 for s in vk telemost wbstream dion; do (cd headless/$s && go build -o ../../bin/headless-$s .); done
 
-# WB Stream проще всего — без cookies. Создаёт комнату и печатает ссылку в файл:
-./bin/headless-wbstream -write-file /tmp/link.txt
-cat /tmp/link.txt               # эту ссылку вставляешь в приложение
+# положи рядом cookies аккаунта нужного сервиса, например cookies-wbstream.json,
+# затем создай комнату/звонок и получи ссылку:
+./bin/headless-wbstream -cookies cookies-wbstream.json -write-file /tmp/link.txt
+cat /tmp/link.txt               # эту ссылку вставляешь в приложение на телефоне
+
+# VK: создать новый звонок (-peer-id) под своим аккаунтом, либо войти в существующий (-vk-link)
+./bin/headless-vk -cookies cookies-vk.json -peer-id <your_vk_peer_id> -write-file /tmp/link.txt
 ```
 
 Один креатор обслуживает **один телефон** (одна пара на звонок). Для нескольких
