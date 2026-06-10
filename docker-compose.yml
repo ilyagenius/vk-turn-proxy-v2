@@ -1,0 +1,35 @@
+# TurnBridge — серверная часть (точка выхода).
+# Собирает образ ИЗ ИСХОДНИКОВ этого репозитория (не тянет чужой образ).
+#
+#   cp headless/docker/.env.example .env   # заполни VK_TOKEN и VK_GROUP_ID
+#   docker compose up -d --build
+#
+services:
+  bot:
+    build:
+      context: .
+      dockerfile: headless/docker/Dockerfile
+    image: turnbridge-bot:latest
+    container_name: turnbridge-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    # Если WebRTC-трафик (UDP) режется bridge-сетью Docker — раскомментируй:
+    # network_mode: host
+    #
+    # Чтобы пустить выход креаторов через локальный SOCKS5 (VPN-клиент на хосте)
+    # с UPSTREAM_SOCKS=host.docker.internal:<port>:
+    # extra_hosts:
+    #   - "host.docker.internal:host-gateway"
+    volumes:
+      # Cookies аккаунтов для креаторов. Для неиспользуемых платформ создай
+      # пустой файл `[]` или убери строку. WB Stream работает анонимно (без cookies).
+      - ./cookies-vk.json:/data/cookies-vk.json:ro
+      - ./cookies-yandex.json:/data/cookies-yandex.json:ro
+      - ./cookies-wbstream.json:/data/cookies-wbstream.json:ro
+      - ./cookies-dion.json:/data/cookies-dion.json:ro
+      # Логи сессий креаторов.
+      - bot-sessions:/data/sessions
+
+volumes:
+  bot-sessions:

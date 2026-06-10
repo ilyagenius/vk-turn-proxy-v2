@@ -1,0 +1,14 @@
+.DS_Store
+
+# secrets / runtime
+.env
+cookies*.json
+*.cookies.json
+
+# build output
+/bin/
+relay/relay
+relay/relay-*
+relay/mobile.aar
+relay/mobile-sources.jar
+prebuilts/
